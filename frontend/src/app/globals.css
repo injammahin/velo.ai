@@ -457,6 +457,10 @@ html.store-theme .t-heading {
   background: currentColor;
   animation: caret-blink 1s steps(1) infinite;
 }
+/* solid caret while letters are appearing, blinks when finished */
+.typing-caret.is-typing {
+  animation: none;
+}
 @keyframes caret-blink {
   50% {
     opacity: 0;

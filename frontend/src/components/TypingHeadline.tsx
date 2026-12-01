@@ -3,87 +3,83 @@
 import React, { useEffect, useState } from "react";
 
 /**
- * Hero headline that types itself out like an AI reply:
- * line 1 types once, then line 2 cycles through endings (type → pause → erase).
- * Space is reserved for the full text so nothing below jumps while typing.
+ * Hero headline that types itself out like an AI reply.
+ * Types the full sentence smoothly, holds it, then clears and types again.
+ * Space for the full text is reserved so nothing below jumps while typing.
  */
 export default function TypingHeadline({
   first = "Speak your shop",
-  endings = ["into existence.", "in Bangla.", "in 15 seconds.", "with one sentence."],
+  second = "into existence.",
+  holdMs = 5000,
   className = "",
 }: {
   first?: string;
-  endings?: string[];
+  second?: string;
+  holdMs?: number;
   className?: string;
 }) {
-  const [line1, setLine1] = useState("");
-  const [line2, setLine2] = useState("");
-  const [onLine2, setOnLine2] = useState(false);
+  const full = `${first}\n${second}`;
+  const [count, setCount] = useState(0); // characters of `full` currently shown
+  const [done, setDone] = useState(false);
 
   useEffect(() => {
-    // Respect reduced-motion: show the final text immediately.
+    // Reduced motion: show the whole sentence, no animation.
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-      setLine1(first);
-      setLine2(endings[0]);
-      setOnLine2(true);
+      setCount(full.length);
+      setDone(true);
       return;
     }
 
     let cancelled = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
+    let timer: ReturnType<typeof setTimeout>;
     const wait = (ms: number) =>
       new Promise<void>((r) => {
-        timers.push(setTimeout(r, ms));
+        timer = setTimeout(r, ms);
       });
 
     (async () => {
-      await wait(350);
-      for (let i = 1; i <= first.length && !cancelled; i++) {
-        setLine1(first.slice(0, i));
-        await wait(55 + Math.random() * 45);
-      }
-      setOnLine2(true);
-      let idx = 0;
       while (!cancelled) {
-        const word = endings[idx % endings.length];
-        for (let i = 1; i <= word.length && !cancelled; i++) {
-          setLine2(word.slice(0, i));
-          await wait(60 + Math.random() * 50);
+        setDone(false);
+        setCount(0);
+        await wait(400);
+        for (let i = 1; i <= full.length && !cancelled; i++) {
+          setCount(i);
+          const ch = full[i - 1];
+          // smooth, steady rhythm with a short beat at spaces and the line break
+          await wait(ch === "\n" ? 450 : ch === " " ? 170 : 115);
         }
-        await wait(2400);
-        for (let i = word.length - 1; i >= 0 && !cancelled; i--) {
-          setLine2(word.slice(0, i));
-          await wait(28);
-        }
-        await wait(300);
-        idx++;
+        if (cancelled) break;
+        setDone(true);
+        await wait(holdMs);
       }
     })();
 
     return () => {
       cancelled = true;
-      timers.forEach(clearTimeout);
+      clearTimeout(timer);
     };
-  }, [first, endings]);
+  }, [full, holdMs]);
 
-  const longest = endings.reduce((a, b) => (b.length > a.length ? b : a), "");
-  const caret = <span className="typing-caret" aria-hidden />;
+  const shown1 = full.slice(0, Math.min(count, first.length));
+  const shown2 = count > first.length + 1 ? second.slice(0, count - first.length - 1) : "";
+  const onLine2 = count > first.length;
+  const caret = <span className={`typing-caret ${done ? "" : "is-typing"}`} aria-hidden />;
 
   return (
-    <h1 className={className} aria-label={`${first} ${endings[0]}`}>
-      {/* invisible full text reserves the final size */}
+    <h1 className={className} aria-label={`${first} ${second}`}>
       <span className="grid" aria-hidden>
+        {/* invisible full text reserves the final size */}
         <span className="col-start-1 row-start-1 invisible">
           {first}
           <br />
-          {longest}
+          {second}
         </span>
         <span className="col-start-1 row-start-1">
-          {line1}
+          {shown1}
           {!onLine2 && caret}
           <br />
           <span className="text-brand-600">
-            {line2}
+            {shown2}
             {onLine2 && caret}
           </span>
         </span>

@@ -117,7 +117,7 @@ function detectLocation(prompt: string): { area: string; location: string } {
 /** "amar shop er nam X", "dokaner nam X", "named X", "X name e" → X */
 function detectShopName(prompt: string): string | null {
   const patterns = [
-    /(?:shop|dokan|dokaner|page|brand|store)(?:\s*er)?\s*(?:nam|naam|name)\s*(?:holo|hocche|is|:)?\s*["“']?([^,.\n"”']{2,40})/i,
+    /(?:shop|dokan|dokaner|page|brand|store)(?:\s*er)?\s*(?:name|naam|nam)\b\s*(?:holo|hocche|is|:)?\s*["“']?([^,.\n"”']{2,40})/i,
     /(?:দোকানের|শপের|পেজের|ব্র্যান্ডের)\s*নাম\s*(?:হলো|হচ্ছে)?\s*["“']?([^,।.\n"”']{2,40})/,
     /(?:named|called)\s+["“']?([^,.\n"”']{2,40})/i,
   ];
@@ -325,7 +325,7 @@ Read carefully:
 - CATEGORY: a short label for what the shop sells (e.g. "Boys & Girls Clothing").
 - COLLECTIONS: the product groups the merchant mentions or clearly implies (e.g. boys & girls → ["Boys","Girls"]; men & women → ["Men","Women"]). Use [] if there is only one kind of product.
 - ITEMS: if the merchant says how many products they sell, create EXACTLY that many (max ${MAX_ITEMS}). Otherwise create ${DEFAULT_ITEM_COUNT}.
-  Each item: realistic product name for a Bangladeshi shop, a one-line description, a realistic BDT price, groupPrice 10–20% lower, minGroupSize 2–3, an optional short badge ("Bestseller", "New", "Eid Special"…), and "collection" set to one of COLLECTIONS (spread items evenly across them; empty string if no collections).
+  Each item: realistic product name for a Bangladeshi shop, a short description (max 12 words), a realistic BDT price, groupPrice 10–20% lower, minGroupSize 2–3, an optional short badge ("Bestseller", "New", "Eid Special"…), and "collection" set to one of COLLECTIONS (spread items evenly across them; empty string if no collections).
   Only include products that match what the merchant sells.
 - TAGLINE: one short, catchy line (max 70 characters). Write it in English, unless the merchant wrote in Bangla script — then write it in Bangla.
 - DELIVERY NOTE: short, realistic for their area (e.g. "Inside Dhaka 24–48h · Nationwide via Steadfast").
@@ -377,42 +377,72 @@ function geminiModels(): string[] {
     .split(",")
     .map((m) => m.trim())
     .filter(Boolean);
-  // Tried in order; a busy or retired model falls through to the next one.
+  // Raced in parallel; the first valid answer wins.
   return fromEnv.length
     ? fromEnv
-    : ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-3.5-flash-lite"];
+    : ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Speed budget: we promise a live shop in ~10s, so the AI step gets at most
+ * ~7s; saving + opening the shop takes the rest. Past that, the offline
+ * compiler answers instantly.
+ */
+const TOTAL_BUDGET_MS = Number(process.env.GEMINI_TOTAL_TIMEOUT_MS) || 7000;
 
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      }
+    );
+  });
+}
+
+/** Asks all models at once and returns the first valid JSON answer. */
 async function askGemini(apiKey: string, userContent: string): Promise<string> {
   const ai = new GoogleGenAI({ apiKey });
-  let lastErr: unknown;
-  for (const model of geminiModels()) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const response = await ai.models.generateContent({
-          model,
-          contents: userContent,
-          config: {
-            systemInstruction: SYSTEM_PROMPT,
-            responseMimeType: "application/json",
-            responseSchema: RESPONSE_SCHEMA,
-            temperature: 0.6,
-          },
-        });
-        return response.text || "{}";
-      } catch (err) {
-        lastErr = err;
-        const msg = String((err as Error)?.message || err);
-        const retryable = /503|UNAVAILABLE|429|RESOURCE_EXHAUSTED|overloaded|high demand/i.test(msg);
-        console.warn(`Gemini ${model} attempt ${attempt + 1} failed: ${msg.slice(0, 160)}`);
-        if (!retryable) break; // e.g. model not found → try next model
-        await sleep(800 * (attempt + 1));
-      }
-    }
+  const started = Date.now();
+  const attempts = geminiModels().map((model) =>
+    withTimeout(
+      ai.models.generateContent({
+        model,
+        contents: userContent,
+        config: {
+          systemInstruction: SYSTEM_PROMPT,
+          responseMimeType: "application/json",
+          responseSchema: RESPONSE_SCHEMA,
+          temperature: 0.5,
+          maxOutputTokens: 2500,
+        },
+      }),
+      TOTAL_BUDGET_MS,
+      model
+    ).then((res) => {
+      const text = (res.text || "").replace(/^```(?:json)?\s*/i, "").replace(/```$/i, "").trim();
+      const parsed = JSON.parse(text); // throws → this model "loses" the race
+      if (!Array.isArray(parsed?.items) || parsed.items.length === 0) throw new Error("empty items");
+      console.info(`Gemini ${model} won in ${Date.now() - started}ms`);
+      return text;
+    })
+  );
+  try {
+    return await Promise.any(attempts);
+  } catch (err) {
+    const reasons = err instanceof AggregateError ? err.errors : [err];
+    console.warn(
+      "All Gemini models failed:",
+      reasons.map((e) => String((e as Error)?.message || e).slice(0, 100)).join(" | ")
+    );
+    throw reasons[0];
   }
-  throw lastErr;
 }
 
 export async function compilePromptToMiniApp(
@@ -460,7 +490,15 @@ export async function compilePromptToMiniApp(
     }
 
     const phones = normalizePhoneNumbers(bkashNumber);
-    const title = String(parsed.title || "Velo Shop").trim() || "Velo Shop";
+    // Accuracy guard: what the merchant said explicitly beats the model's guess.
+    const statedName = detectShopName(safePrompt);
+    const title = statedName || String(parsed.title || "Velo Shop").trim() || "Velo Shop";
+    const detectedArea = AREAS.find((x) => x.re.test(safePrompt));
+    const modelLocation = String(parsed.location || "").trim();
+    const location =
+      detectedArea && !modelLocation.toLowerCase().includes(detectedArea.name.toLowerCase())
+        ? hints.location
+        : modelLocation || hints.location;
     const themePreset: ThemePreset = VALID_THEMES.includes(parsed.themePreset)
       ? parsed.themePreset
       : "minimal_warm";
@@ -498,7 +536,7 @@ export async function compilePromptToMiniApp(
         String(parsed.tagline || safePrompt.slice(0, 80)).trim() ||
         "Order online with bKash or cash on delivery",
       category: String(parsed.category || "Local Commerce").trim(),
-      location: String(parsed.location || detectLocation(safePrompt).location).trim(),
+      location,
       bkashNumber: phones.bkashNumber,
       whatsappNumber: phones.whatsappNumber,
       themePreset,

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn, signOut, useSession } from "next-auth/react";
 import {
@@ -24,6 +24,13 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { GoogleIcon } from "@/components/ui/google-icon";
+
+const BUILD_STEPS = [
+  "Understanding your shop…",
+  "Creating your products…",
+  "Setting prices & squad deals…",
+  "Publishing your store…",
+];
 
 const TEMPLATES = [
   {
@@ -55,6 +62,17 @@ export default function MiniAppBuilder({
   const [bkashNumber, setBkashNumber] = useState("01712-489021");
   const [loading, setLoading] = useState(false);
   const [listening, setListening] = useState(false);
+  const [buildStep, setBuildStep] = useState(0);
+
+  // Walk through friendly progress steps while the AI builds the shop.
+  useEffect(() => {
+    if (!loading) {
+      setBuildStep(0);
+      return;
+    }
+    const t = setInterval(() => setBuildStep((n) => n + 1), 1600);
+    return () => clearInterval(t);
+  }, [loading]);
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -320,7 +338,7 @@ export default function MiniAppBuilder({
               {loading ? (
                 <>
                   <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                  Building your shop…
+                  {BUILD_STEPS[Math.min(buildStep, BUILD_STEPS.length - 1)]}
                 </>
               ) : !userEmail ? (
                 <>

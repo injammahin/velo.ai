@@ -11,7 +11,7 @@ export default async function MiniAppPage({
   searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ created?: string; team?: string }>;
+  searchParams: Promise<{ created?: string; team?: string; design?: string }>;
 }) {
   const { slug } = await params;
   const resolvedSearch = await searchParams;
@@ -31,6 +31,7 @@ export default async function MiniAppPage({
       initialTeamBuys={teamBuys}
       justCreated={resolvedSearch.created === "1"}
       activeTeamId={resolvedSearch.team}
+      openDesign={resolvedSearch.design === "1"}
       isOwner={Boolean(session?.user?.email && isShopOwner(app, session.user.email))}
     />
   );

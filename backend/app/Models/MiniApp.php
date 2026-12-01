@@ -15,6 +15,11 @@ class MiniApp extends Model
         'title_bn',
         'tagline',
         'category',
+        'location',
+        'delivery_note',
+        'layout_mode',
+        'collections',
+        'template',
         'theme_color',
         'accent_color',
         'bkash_number',
@@ -34,6 +39,7 @@ class MiniApp extends Model
         'group_buy_enabled' => 'boolean',
         'is_active' => 'boolean',
         'setup_completed' => 'boolean',
+        'collections' => 'array',
     ];
 
     public function items(): HasMany
@@ -65,6 +71,11 @@ class MiniApp extends Model
             'titleBn' => $this->title_bn ?? '',
             'tagline' => $this->tagline,
             'category' => $this->category,
+            'location' => $this->location ?: 'Dhaka, Bangladesh',
+            'deliveryNote' => $this->delivery_note ?: 'Fast local delivery & Steadfast nationwide',
+            'layoutMode' => $this->layout_mode === 'list' ? 'list' : 'grid',
+            'collections' => array_values($this->collections ?? []),
+            'template' => $this->template ?: 'fresh-mint',
             'themeColor' => $this->theme_color,
             'accentColor' => $this->accent_color,
             'bkashNumber' => $this->bkash_number,

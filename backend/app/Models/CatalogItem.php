@@ -19,6 +19,7 @@ class CatalogItem extends Model
         'image_emoji',
         'image_url',
         'badge',
+        'collection',
         'stock',
         'sort_order',
     ];
@@ -55,6 +56,9 @@ class CatalogItem extends Model
         }
         if ($this->badge !== null && $this->badge !== '') {
             $data['badge'] = $this->badge;
+        }
+        if ($this->collection !== null && $this->collection !== '') {
+            $data['collection'] = $this->collection;
         }
 
         return $data;

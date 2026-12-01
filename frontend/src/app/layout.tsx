@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Hind_Siliguri } from "next/font/google";
+import { Inter, Hind_Siliguri, Playfair_Display, Sora } from "next/font/google";
 import AuthProvider from "@/components/AuthProvider";
 import "./globals.css";
 
@@ -13,6 +13,20 @@ const hind = Hind_Siliguri({
   subsets: ["bengali", "latin"],
   weight: ["400", "500", "600", "700"],
   variable: "--font-bangla",
+  display: "swap",
+});
+
+const serif = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  variable: "--font-serif",
+  display: "swap",
+});
+
+const display = Sora({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  variable: "--font-display",
   display: "swap",
 });
 
@@ -38,7 +52,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${hind.variable}`}>
+    <html lang="en" className={`${inter.variable} ${hind.variable} ${serif.variable} ${display.variable}`}>
       <body className="app-bg font-sans antialiased text-slate-900 selection:bg-cyan-100 selection:text-cyan-900">
         <AuthProvider>{children}</AuthProvider>
       </body>

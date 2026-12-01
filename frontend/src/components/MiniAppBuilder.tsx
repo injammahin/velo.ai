@@ -16,6 +16,7 @@ import {
   Lock,
 } from "lucide-react";
 import VeloLogo from "@/components/VeloLogo";
+import TypingHeadline from "@/components/TypingHeadline";
 import { MiniAppConfig } from "@/types/miniapp";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -214,11 +215,7 @@ export default function MiniAppBuilder({
           <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 border border-white px-3 py-1 text-[12px] font-medium text-brand-700">
             <Sparkles className="w-3.5 h-3.5" /> Velo AI · Shop builder
           </span>
-          <h1 className="mt-5 text-[38px] sm:text-6xl font-bold leading-[1.05] tracking-[-0.03em] text-slate-900">
-            Speak your shop
-            <br />
-            <span className="text-brand-600">into existence.</span>
-          </h1>
+          <TypingHeadline className="mt-5 text-[38px] sm:text-6xl font-bold leading-[1.05] tracking-[-0.03em] text-slate-900" />
           <p className="mt-4 text-[15px] sm:text-lg text-slate-500 leading-relaxed max-w-md mx-auto">
             Tell Velo what you sell — in Bangla, Banglish or English. Your shop,
             bKash checkout and QR go live in seconds.
@@ -226,7 +223,7 @@ export default function MiniAppBuilder({
         </div>
 
         {/* Orb */}
-        <div className="mt-12 flex flex-col items-center">
+        <div className="mt-9 sm:mt-12 flex flex-col items-center">
           <button
             type="button"
             onClick={handleVoiceInput}
@@ -236,12 +233,11 @@ export default function MiniAppBuilder({
             {[0, 1, 2, 3, 4].map((i) => (
               <span key={i} className="ai-orb__blob" aria-hidden />
             ))}
-            <span className="ai-orb__core" aria-hidden />
             <span className="ai-orb__mic">
               {listening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
             </span>
           </button>
-          <p className="mt-10 text-[13px] font-medium text-slate-600">
+          <p className="mt-7 sm:mt-10 text-[13px] font-medium text-slate-600">
             {listening ? "Listening… speak now" : "Tap to speak in Bangla"}
           </p>
           <p className="text-[12px] text-slate-400 mt-1">or type below</p>
@@ -291,8 +287,11 @@ export default function MiniAppBuilder({
 
             {/* bKash */}
             <div className="soft-card rounded-full h-14 pl-2 pr-5 flex items-center gap-3">
-              <span className="shrink-0 text-[11px] font-bold px-3 h-9 rounded-full bg-pink-500/10 text-bkash-600 flex items-center">
-                bKash
+              <span className="shrink-0 h-10 pl-2 pr-3 rounded-full bg-pink-500/[0.07] border border-pink-500/10 flex items-center gap-1.5">
+                <img src="/bkash-bird.png" alt="" className="w-6 h-6 object-contain" />
+                <span className="text-[13px] font-semibold tracking-tight text-slate-900">
+                  <span className="text-bkash-600">b</span>Kash
+                </span>
               </span>
               <label htmlFor="ai-shop-bkash" className="sr-only">
                 Your bKash / Nagad number

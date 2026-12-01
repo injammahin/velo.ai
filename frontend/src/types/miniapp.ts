@@ -17,6 +17,8 @@ export interface CatalogItem {
   imageUrl?: string;
   images?: string[];
   inStock?: boolean;
+  /** Product group, e.g. "Boys" or "Girls" */
+  collection?: string;
 }
 
 export interface MiniAppConfig {
@@ -42,6 +44,10 @@ export interface MiniAppConfig {
   deliveryFeeOutsideDhaka?: number;
   groupBuyEnabled?: boolean;
   setupCompleted?: boolean;
+  /** Product groups detected from the prompt, e.g. ["Boys", "Girls"] */
+  collections?: string[];
+  /** Storefront template id (see lib/store-templates.ts) */
+  template?: string;
 }
 
 export interface TeamBuySession {

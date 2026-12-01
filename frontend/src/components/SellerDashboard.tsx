@@ -11,8 +11,10 @@ import {
   Check,
   CheckCircle2,
   Truck,
+  Palette,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
+import SaveQrImageButton from "@/components/SaveQrImageButton";
 import {
   CatalogItem,
   LayoutMode,
@@ -323,7 +325,7 @@ export default function SellerDashboard({
 
       {/* App bar */}
       <header className="sticky top-0 z-30 glass-strong hairline-b pt-safe">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-[60px] flex items-center justify-between gap-2">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-[60px] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <a
               href="/"
@@ -351,6 +353,14 @@ export default function SellerDashboard({
               <Copy className="w-[18px] h-[18px]" />
             </button>
             <a
+              href={`/m/${app.slug}?design=1`}
+              aria-label="Store design"
+              className="pressable inline-flex items-center gap-1.5 h-10 w-10 sm:w-auto sm:px-4 justify-center rounded-full bg-brand-50 border border-brand-100 text-brand-700 text-[13px] font-semibold"
+            >
+              <Palette className="w-4 h-4" />
+              <span className="hidden sm:inline">Store design</span>
+            </a>
+            <a
               href={`/m/${app.slug}`}
               className="pressable inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-brand-600 text-white text-[13px] font-semibold"
             >
@@ -362,7 +372,7 @@ export default function SellerDashboard({
       </header>
 
       {/* Metrics */}
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 pt-4">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-4">
         <div className="brand-hero rounded-[28px] p-5 text-white relative overflow-hidden">
           <div className="absolute -right-12 -top-12 w-44 h-44 rounded-full border border-white/10" />
           <p className="text-[12px] text-cyan-50/70">Total sales</p>
@@ -383,7 +393,7 @@ export default function SellerDashboard({
       </section>
 
       {/* Main Tabbed Workspace */}
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 mt-4">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 mt-4">
         <Tabs defaultValue="products" className="w-full">
           <div className="sticky top-[calc(env(safe-area-inset-top)+60px)] z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 py-2">
             <TabsList className="grid w-full grid-cols-3 glass-strong">
@@ -417,7 +427,7 @@ export default function SellerDashboard({
                 </p>
               </Card>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
                 {app.items.map((item) => {
                   const isAvailable = item.inStock !== false;
                   const imgSrc =
@@ -741,7 +751,7 @@ export default function SellerDashboard({
                   <QRCodeSVG
                     value={storefrontUrl}
                     size={160}
-                    fgColor="#015561"
+                    fgColor="#0F172A"
                   />
                 </div>
                 <p className="text-[11px] font-semibold text-slate-600">
@@ -764,6 +774,13 @@ export default function SellerDashboard({
                     Copy Link
                   </Button>
                 </div>
+                <SaveQrImageButton
+                  url={storefrontUrl}
+                  title={app.title}
+                  subtitle={app.location}
+                  label="Save QR as image"
+                  className="w-full h-10 text-[13px]"
+                />
               </Card>
             </div>
           </TabsContent>

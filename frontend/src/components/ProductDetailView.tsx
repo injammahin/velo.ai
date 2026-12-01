@@ -22,6 +22,7 @@ import {
   TeamBuySession,
 } from "@/types/miniapp";
 import { getDefaultProductImage, getProductGallery } from "@/lib/product-art";
+import { useStoreTheme } from "@/lib/use-store-theme";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -61,6 +62,7 @@ export default function ProductDetailView({
   const [origin, setOrigin] = useState("");
   const [toast, setToast] = useState("");
   const [liked, setLiked] = useState(false);
+  useStoreTheme(app.template, app.themeColor);
 
   useEffect(() => {
     setOrigin(window.location.origin);
@@ -178,7 +180,7 @@ export default function ProductDetailView({
       )}
 
       {/* Top Navigation: back · centred title · heart */}
-      <header className="sticky top-0 z-30 pt-safe bg-[#daf1de]/80 backdrop-blur-xl">
+      <header className="sticky top-0 z-30 pt-safe store-header backdrop-blur-xl">
         <div className="max-w-[480px] md:max-w-5xl mx-auto px-5 h-[64px] grid grid-cols-[40px_1fr_40px] items-center">
           <a
             href={`/m/${app.slug}`}

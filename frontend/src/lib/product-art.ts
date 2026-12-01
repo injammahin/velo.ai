@@ -121,27 +121,57 @@ export const PHOTO_PRESETS = [
   },
 ];
 
+const svgUrl = (svg: string) =>
+  "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+
+/** Neutral "no photo yet" placeholder (picture frame with mountains + sun). */
+export const PRODUCT_PLACEHOLDER = svgUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+    <rect width="400" height="400" fill="#EEF2F1"/>
+    <g fill="none" stroke="#A3AEAB" stroke-width="10" stroke-linejoin="round">
+      <rect x="95" y="125" width="210" height="150" rx="14"/>
+    </g>
+    <g fill="#A3AEAB">
+      <circle cx="255" cy="168" r="17"/>
+      <path d="M103 268 L170 186 L222 248 L248 220 L298 268 Z"/>
+    </g>
+  </svg>`
+);
+
+/** Storefront placeholder for shops without a cover image. */
+export const SHOP_PLACEHOLDER = svgUrl(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400">
+    <rect width="400" height="400" fill="#EEF2F1"/>
+    <g fill="#235347">
+      <rect x="110" y="104" width="180" height="14" rx="3"/>
+      <path d="M118 126 H282 L298 170 H102 Z"/>
+    </g>
+    <g fill="#EEF2F1">
+      <rect x="138" y="128" width="5" height="40"/>
+      <rect x="165" y="128" width="5" height="40"/>
+      <rect x="192" y="128" width="5" height="40"/>
+      <rect x="219" y="128" width="5" height="40"/>
+      <rect x="246" y="128" width="5" height="40"/>
+      <rect x="273" y="128" width="5" height="40"/>
+    </g>
+    <g fill="#235347">
+      <path d="M102 170 a12 12 0 0 0 24 0 a12 12 0 0 0 25 0 a12 12 0 0 0 24 0 a12 12 0 0 0 25 0 a12 12 0 0 0 25 0 a12 12 0 0 0 24 0 a12 12 0 0 0 25 0 a12 12 0 0 0 24 0 Z"/>
+      <rect x="116" y="186" width="168" height="110"/>
+    </g>
+    <g fill="#EEF2F1">
+      <rect x="132" y="204" width="40" height="32" rx="2"/>
+      <rect x="228" y="204" width="40" height="32" rx="2"/>
+      <rect x="184" y="214" width="32" height="82" rx="2"/>
+    </g>
+    <circle cx="209" cy="257" r="3" fill="#235347"/>
+  </svg>`
+);
+
 export function getDefaultProductImage(
-  category: string,
-  title: string
+  _category?: string,
+  _title?: string
 ): string {
-  const lower = `${category} ${title}`.toLowerCase();
-  if (/red velvet|velvet/.test(lower)) {
-    return makeProductIllustration("red_velvet", title);
-  }
-  if (/cupcake|muffin|box/.test(lower)) {
-    return makeProductIllustration("cupcakes", title);
-  }
-  if (/cake|chocolate|fudge|bakery|pastry/.test(lower)) {
-    return makeProductIllustration("chocolate_cake", title);
-  }
-  if (/sharee|saree|panjabi|jamdani|fashion|boutique|dress/.test(lower)) {
-    return makeProductIllustration("sharee", title);
-  }
-  if (/watch|gadget|tech|earbud|phone|coach|batch|course|physics/.test(lower)) {
-    return makeProductIllustration("gadget", title);
-  }
-  return makeProductIllustration("mango_jar", title);
+  return PRODUCT_PLACEHOLDER;
 }
 
 export function getProductGallery(
@@ -159,9 +189,5 @@ export function getProductGallery(
   const uniqueCustom = Array.from(new Set(custom));
   if (uniqueCustom.length > 0) return uniqueCustom;
 
-  const primary = getDefaultProductImage(category, item.name);
-  const extras = PHOTO_PRESETS.slice(0, 3)
-    .map((p) => p.url)
-    .filter((u) => u !== primary);
-  return [primary, ...extras].slice(0, 3);
+  return [getDefaultProductImage(category, item.name)];
 }

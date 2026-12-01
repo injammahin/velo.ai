@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="velo-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2E6858"/>
+      <stop offset="1" stop-color="#235347"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="13" fill="url(#velo-g)"/>
+  <rect x="10"   y="12" width="4.4" height="12" rx="2.2" fill="#fff"/>
+  <rect x="16.6" y="12" width="4.4" height="18" rx="2.2" fill="#fff"/>
+  <rect x="23.2" y="12" width="4.4" height="24" rx="2.2" fill="#fff"/>
+  <rect x="29.8" y="12" width="4.4" height="18" rx="2.2" fill="#fff"/>
+  <rect x="36.4" y="12" width="4.4" height="12" rx="2.2" fill="#fff"/>
+  <circle cx="40" cy="38" r="2.4" fill="#FDE68A"/>
+</svg>

@@ -1,35 +1,25 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Hind_Siliguri, Playfair_Display, Sora } from "next/font/google";
+// Fonts are bundled with the app (npm @fontsource packages) instead of being
+// downloaded from Google Fonts at build time — some hosting servers block that.
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
+import "@fontsource/inter/800.css";
+import "@fontsource/hind-siliguri/400.css";
+import "@fontsource/hind-siliguri/500.css";
+import "@fontsource/hind-siliguri/600.css";
+import "@fontsource/hind-siliguri/700.css";
+import "@fontsource/playfair-display/500.css";
+import "@fontsource/playfair-display/600.css";
+import "@fontsource/playfair-display/700.css";
+import "@fontsource/sora/500.css";
+import "@fontsource/sora/600.css";
+import "@fontsource/sora/700.css";
+import "@fontsource/sora/800.css";
 import AuthProvider from "@/components/AuthProvider";
 import ChunkErrorReload from "@/components/ChunkErrorReload";
 import "./globals.css";
-
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const hind = Hind_Siliguri({
-  subsets: ["bengali", "latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-bangla",
-  display: "swap",
-});
-
-const serif = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-  variable: "--font-serif",
-  display: "swap",
-});
-
-const display = Sora({
-  subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
-  variable: "--font-display",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   title: "Velo — AI Instant Mini-App & Social Commerce Engine",
@@ -53,7 +43,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${hind.variable} ${serif.variable} ${display.variable}`}>
+    <html lang="en">
       <body className="app-bg font-sans antialiased text-slate-900 selection:bg-cyan-100 selection:text-cyan-900">
         <ChunkErrorReload />
         <AuthProvider>{children}</AuthProvider>

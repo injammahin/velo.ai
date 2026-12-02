@@ -25,6 +25,12 @@
     --ring: 187 97% 29%;
     --radius: 1rem;
 
+    /* Font stacks (self-hosted via @fontsource, imported in app/layout.tsx) */
+    --font-sans: "Inter";
+    --font-bangla: "Hind Siliguri";
+    --font-serif: "Playfair Display";
+    --font-display: "Sora";
+
     --hairline: rgba(15, 23, 42, 0.07);
     --glass: rgba(255, 255, 255, 0.62);
     --glass-strong: rgba(255, 255, 255, 0.78);

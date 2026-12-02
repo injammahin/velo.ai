@@ -158,7 +158,7 @@ export default function MiniAppBuilder({
             <VeloLogo size={40} listening={listening} textClassName="text-[22px]" />
           </a>
 
-          <nav className="hidden sm:flex items-center gap-1 absolute left-1/2 -translate-x-1/2">
+          <nav className="hidden sm:flex items-center gap-8 absolute left-1/2 -translate-x-1/2 h-full">
             {[
               { href: "/", label: "Home", active: view === "home" },
               { href: "/shops", label: "Shops", active: view === "shops" },
@@ -166,11 +166,13 @@ export default function MiniAppBuilder({
               <a
                 key={l.href}
                 href={l.href}
-                className={`pressable h-10 px-4 rounded-full text-[14px] font-medium inline-flex items-center ${
-                  l.active ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-900/[0.05]"
+                aria-current={l.active ? "page" : undefined}
+                className={`relative h-full inline-flex items-center text-[15px] transition-colors focus-visible:outline-none focus-visible:text-slate-900 ${
+                  l.active ? "text-slate-900 font-semibold" : "text-slate-500 font-medium hover:text-slate-900"
                 }`}
               >
                 {l.label}
+                {l.active && <span className="absolute left-0 right-0 bottom-3 h-[2px] rounded-full bg-brand-600" />}
               </a>
             ))}
           </nav>

@@ -25,3 +25,6 @@ yarn-error.log
 .htaccess
 .env.*
 !.env.example
+
+# PHP error logs written by the hosting panel
+error_log

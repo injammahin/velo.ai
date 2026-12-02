@@ -24,3 +24,10 @@ Thumbs.db
 .env.*
 !.env.example
 .htaccess
+
+# Files created by the hosting panel on the live server
+stderr.log
+/tmp/
+limit-cpus.js
+next.config.orig.ts
+error_log

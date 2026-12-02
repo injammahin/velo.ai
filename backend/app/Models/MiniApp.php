@@ -20,6 +20,8 @@ class MiniApp extends Model
         'layout_mode',
         'collections',
         'template',
+        'logo_url',
+        'cover_url',
         'theme_color',
         'accent_color',
         'bkash_number',
@@ -57,6 +59,29 @@ class MiniApp extends Model
         return $this->hasMany(TeamBuy::class)->orderByDesc('created_at')->orderByDesc('id');
     }
 
+    /**
+     * Categories are stored in the `collections` JSON column, either as plain
+     * names (older shops / AI output) or as {name, imageUrl} objects.
+     *
+     * @return array<int, array{name: string, imageUrl: ?string}>
+     */
+    public static function normalizeCategories($raw): array
+    {
+        $out = [];
+        $seen = [];
+        foreach ((array) ($raw ?? []) as $entry) {
+            $name = is_array($entry) ? (string) ($entry['name'] ?? '') : (string) $entry;
+            $name = trim(mb_substr($name, 0, 80));
+            if ($name === '' || isset($seen[mb_strtolower($name)])) {
+                continue;
+            }
+            $seen[mb_strtolower($name)] = true;
+            $img = is_array($entry) ? ($entry['imageUrl'] ?? null) : null;
+            $out[] = ['name' => $name, 'imageUrl' => $img ? (string) $img : null];
+        }
+        return array_slice($out, 0, 30);
+    }
+
     public function toApiArray(): array
     {
         $items = $this->relationLoaded('items')
@@ -74,7 +99,10 @@ class MiniApp extends Model
             'location' => $this->location ?: 'Dhaka, Bangladesh',
             'deliveryNote' => $this->delivery_note ?: 'Fast local delivery & Steadfast nationwide',
             'layoutMode' => $this->layout_mode === 'list' ? 'list' : 'grid',
-            'collections' => array_values($this->collections ?? []),
+            'collections' => array_map(fn ($c) => $c['name'], self::normalizeCategories($this->collections)),
+            'categories' => self::normalizeCategories($this->collections),
+            'logoUrl' => $this->logo_url ?: null,
+            'coverUrl' => $this->cover_url ?: null,
             'template' => $this->template ?: 'fresh-mint',
             'themeColor' => $this->theme_color,
             'accentColor' => $this->accent_color,

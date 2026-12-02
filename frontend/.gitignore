@@ -18,3 +18,9 @@ yarn-debug.log*
 yarn-error.log*
 .DS_Store
 Thumbs.db
+
+# Live server config & env files
+.env
+.env.*
+!.env.example
+.htaccess

@@ -466,3 +466,202 @@ html.store-theme .t-heading {
     opacity: 0;
   }
 }
+
+/* =====================================================================
+   Water-drop voice orb
+   ===================================================================== */
+.water-orb {
+  --lvl: 0;
+  position: relative;
+  width: 150px;
+  height: 150px;
+  display: grid;
+  place-items: center;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 9999px;
+}
+@media (min-width: 640px) {
+  .water-orb {
+    width: 176px;
+    height: 176px;
+  }
+}
+.water-orb:focus-visible {
+  outline: 2px solid rgba(35, 83, 71, 0.4);
+  outline-offset: 14px;
+}
+
+/* wrapper that breathes with the voice */
+.water-orb__inner {
+  position: absolute;
+  inset: 0;
+  transform: scale(var(--orb-scale, 1));
+  will-change: transform;
+}
+.water-orb__svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* the liquid body (clipped each frame to the blob outline) */
+.water-orb__drop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  will-change: clip-path;
+  background:
+    radial-gradient(120% 120% at 50% 40%, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0) 45%),
+    radial-gradient(90% 90% at 50% 55%, rgba(218, 241, 222, 0.25) 0%, rgba(46, 104, 88, 0.18) 70%, rgba(35, 83, 71, 0.42) 100%);
+  -webkit-backdrop-filter: blur(6px) saturate(170%);
+  backdrop-filter: blur(6px) saturate(170%);
+  transition: background 0.4s ease;
+}
+
+/* flowing colour inside the water */
+.water-orb__caustics {
+  position: absolute;
+  inset: -35%;
+  background:
+    radial-gradient(35% 35% at 30% 35%, rgba(110, 231, 183, 0.75), transparent 70%),
+    radial-gradient(38% 38% at 72% 68%, rgba(56, 189, 248, 0.6), transparent 70%),
+    radial-gradient(30% 30% at 65% 25%, rgba(253, 186, 140, 0.65), transparent 70%),
+    radial-gradient(32% 32% at 28% 75%, rgba(196, 181, 253, 0.5), transparent 70%);
+  filter: blur(14px);
+  opacity: calc(0.55 + var(--lvl) * 0.45);
+  animation: drop-swirl 14s linear infinite;
+  mix-blend-mode: multiply;
+}
+
+/* refractive edge — darker/brighter band just inside the rim, like real water */
+.water-orb__rim {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(closest-side, transparent 78%, rgba(255, 255, 255, 0.55) 92%, rgba(255, 255, 255, 0.15) 100%),
+    radial-gradient(closest-side at 50% 60%, transparent 70%, rgba(35, 83, 71, 0.18) 100%);
+}
+
+/* glossy specular highlights */
+.water-orb__shine {
+  position: absolute;
+  left: 18%;
+  top: 10%;
+  width: 46%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 100%);
+  transform: rotate(-24deg);
+  filter: blur(1px);
+}
+.water-orb__shine--small {
+  left: auto;
+  top: auto;
+  right: 20%;
+  bottom: 14%;
+  width: 16%;
+  height: 9%;
+  opacity: 0.8;
+  transform: rotate(-24deg);
+}
+
+/* ripples spreading out like a drop on water */
+.water-orb__ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(35, 83, 71, 0.14);
+  opacity: 0;
+  pointer-events: none;
+}
+.water-orb.is-listening .water-orb__ripple,
+.water-orb.is-busy .water-orb__ripple {
+  animation: drop-ripple 3.6s cubic-bezier(0.25, 0.6, 0.3, 1) infinite;
+}
+.water-orb__ripple--2 {
+  animation-delay: 1.2s !important;
+}
+.water-orb__ripple--3 {
+  animation-delay: 2.4s !important;
+}
+.water-orb.is-listening .water-orb__ripple {
+  border-width: 1px;
+  border-color: rgba(35, 83, 71, calc(0.12 + var(--lvl) * 0.18));
+}
+.water-orb.is-listening .water-orb__caustics {
+  animation-duration: 9s;
+}
+.water-orb.is-busy .water-orb__caustics {
+  animation-duration: 2.5s;
+}
+
+/* mic button floating on the water */
+.water-orb__mic {
+  position: relative;
+  z-index: 1;
+  width: 48px;
+  height: 48px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  color: #235347;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transform: scale(calc(1 + var(--lvl) * 0.06));
+  transition: background 0.3s ease, color 0.3s ease;
+}
+.water-orb.is-listening .water-orb__mic {
+  background: #235347;
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+@keyframes drop-swirl {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes drop-ripple {
+  0% {
+    transform: scale(0.98);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+/* Inputs inside a templated store/sheet must always look like inputs:
+   tinted fill + visible hairline border, on light and dark templates. */
+html.store-theme input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+html.store-theme textarea {
+  background-color: color-mix(in srgb, var(--t-text) 4%, var(--t-input));
+  border: 1px solid color-mix(in srgb, var(--t-text) 16%, transparent);
+  color: var(--t-text);
+}
+html.store-theme input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):hover,
+html.store-theme textarea:hover {
+  border-color: color-mix(in srgb, var(--t-text) 26%, transparent);
+}
+html.store-theme input:not([type="color"]):not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+html.store-theme textarea:focus {
+  background-color: var(--t-input);
+  border-color: var(--t-accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--t-accent) 14%, transparent);
+  outline: none;
+}
+/* the storefront's own search pill keeps its soft style */
+html.store-theme input.soft-card {
+  background: var(--t-surface);
+  border-color: var(--t-surface-border);
+}
+html.store-theme input.soft-card:focus {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--t-accent) 14%, transparent);
+}

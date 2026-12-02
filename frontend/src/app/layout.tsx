@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Hind_Siliguri, Playfair_Display, Sora } from "next/font/google";
 import AuthProvider from "@/components/AuthProvider";
+import ChunkErrorReload from "@/components/ChunkErrorReload";
 import "./globals.css";
 
 const inter = Inter({
@@ -54,6 +55,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${hind.variable} ${serif.variable} ${display.variable}`}>
       <body className="app-bg font-sans antialiased text-slate-900 selection:bg-cyan-100 selection:text-cyan-900">
+        <ChunkErrorReload />
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

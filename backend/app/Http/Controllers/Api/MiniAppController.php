@@ -106,7 +106,6 @@ class MiniAppController extends Controller
             'deliveryNote' => 'nullable|string|max:255',
             'layoutMode' => 'nullable|in:grid,list',
             'collections' => 'nullable|array',
-            'collections.*' => 'string|max:80',
             'themeColor' => 'nullable|string|max:32',
             'primaryColor' => 'nullable|string|max:32',
             'accentColor' => 'nullable|string|max:32',
@@ -139,7 +138,7 @@ class MiniAppController extends Controller
                 'location' => $payload['location'] ?? null,
                 'delivery_note' => $payload['deliveryNote'] ?? null,
                 'layout_mode' => $payload['layoutMode'] ?? 'grid',
-                'collections' => array_values($payload['collections'] ?? []),
+                'collections' => MiniApp::normalizeCategories($payload['collections'] ?? []),
                 // Owner confirms these in the first-visit setup sheet.
                 'theme_color' => $payload['themeColor'] ?? $payload['primaryColor'] ?? '#1F9D6F',
                 'accent_color' => $payload['accentColor'] ?? '#F59E0B',
@@ -230,7 +229,10 @@ class MiniAppController extends Controller
                 'deliveryNote' => 'delivery_note',
                 'layoutMode' => 'layout_mode',
                 'collections' => 'collections',
+                'categories' => 'collections',
                 'template' => 'template',
+                'logoUrl' => 'logo_url',
+                'coverUrl' => 'cover_url',
                 'themeColor' => 'theme_color',
                 'accentColor' => 'accent_color',
                 'bkashNumber' => 'bkash_number',
@@ -246,6 +248,15 @@ class MiniAppController extends Controller
             foreach ($map as $camel => $snake) {
                 if (array_key_exists($camel, $patch)) {
                     $updates[$snake] = $patch[$camel];
+                }
+            }
+
+            if (array_key_exists('collections', $updates)) {
+                $updates['collections'] = MiniApp::normalizeCategories($updates['collections']);
+            }
+            foreach (['logo_url', 'cover_url'] as $imgCol) {
+                if (array_key_exists($imgCol, $updates) && ($updates[$imgCol] === '' || $updates[$imgCol] === false)) {
+                    $updates[$imgCol] = null;
                 }
             }
 

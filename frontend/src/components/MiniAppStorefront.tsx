@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   Truck,
   ArrowLeft,
+  ArrowUpRight,
   Palette,
   Printer,
   ArrowRight,
@@ -41,7 +42,8 @@ import {
   OrderRecord,
   TeamBuySession,
 } from "@/types/miniapp";
-import { getDefaultProductImage, SHOP_PLACEHOLDER } from "@/lib/product-art";
+import { getDefaultProductImage } from "@/lib/product-art";
+import { makeCategoryArt, makeShopCover, makeShopLogo } from "@/lib/shop-art";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -81,9 +83,14 @@ export default function MiniAppStorefront({
     themeColor: app.themeColor || null,
   });
   const tpl = getTemplate(design.template);
+  // Owner's own images, or generated art in the store's colours.
+  const shopCover = app.coverUrl || makeShopCover(app.title, design.template, design.themeColor);
+  const shopLogo = app.logoUrl || makeShopLogo(app.title, design.template, design.themeColor);
+  // Categories: prefer owner-managed list, fall back to AI-detected names.
+  const collectionNames = (app.categories?.length ? app.categories.map((c) => c.name) : app.collections) || [];
   useStoreTheme(design.template, design.themeColor);
   const [designOpen, setDesignOpen] = useState(isOwner && openDesign);
-  const collections = app.collections || [];
+  const collections = collectionNames;
   const [activeCollection, setActiveCollection] = useState<string | null>(null);
   const [listView, setListView] = useState(app.layoutMode === "list" || tpl.layout.card === "list");
   useEffect(() => {
@@ -308,11 +315,12 @@ export default function MiniAppStorefront({
     ? [
         { key: "__all", label: "All", active: !activeCollection, onClick: () => setActiveCollection(null) },
         ...collections.map((c) => {
+          const meta = app.categories?.find((x) => x.name === c);
           const first = app.items.find((i) => i.collection === c && i.imageUrl);
           return {
             key: c,
             label: c,
-            image: first?.imageUrl,
+            image: meta?.imageUrl || first?.imageUrl || makeCategoryArt(c, design.template, design.themeColor),
             active: activeCollection === c,
             onClick: () => setActiveCollection((cur) => (cur === c ? null : c)),
           };
@@ -471,30 +479,78 @@ export default function MiniAppStorefront({
       );
     }
 
-    // "soft" (default) card
+    // "soft" (default) card — premium showcase style
+    const photoCount = Array.isArray(item.images) ? item.images.length : 0;
+    const subtitle = item.collection || (hasGroup ? `Squad price ৳${item.groupPrice}` : app.category);
     return (
       <div
         key={item.id}
-        className={`soft-card rounded-[22px] p-2.5 flex flex-col ${extra} ${!isAvailable ? "opacity-60" : ""}`}
+        className={`soft-card !rounded-[24px] md:!rounded-[30px] p-2 md:p-2.5 flex flex-col ${extra} ${
+          !isAvailable ? "opacity-60" : ""
+        }`}
       >
         <a
           href={href}
-          className="pressable relative block aspect-square w-full overflow-hidden bg-brand-50"
-          style={{ borderRadius: "calc(var(--t-radius) - 6px)" }}
+          className="pressable relative block aspect-[4/5] w-full overflow-hidden bg-brand-50 rounded-[18px] md:rounded-[24px]"
         >
           <img src={img} alt={item.name} className="w-full h-full object-cover" />
-          {badge}
+          {item.badge && (
+            <span className="absolute top-2.5 left-2.5 md:top-3.5 md:left-3.5 bg-black/35 backdrop-blur-md text-white text-[10px] md:text-[13px] font-medium px-2.5 md:px-3.5 py-1 md:py-1.5 rounded-full border border-white/15">
+              {item.badge}
+            </span>
+          )}
+          <span className="hidden min-[420px]:flex absolute top-2.5 right-2.5 md:top-3.5 md:right-3.5 w-8 h-8 md:w-11 md:h-11 rounded-full bg-white items-center justify-center overflow-hidden">
+            <img src={shopLogo} alt="" className="w-full h-full object-cover" />
+          </span>
+          {photoCount > 1 && (
+            <span className="absolute bottom-2.5 inset-x-0 flex justify-center gap-1">
+              {Array.from({ length: Math.min(photoCount, 5) }).map((_, i) => (
+                <span key={i} className={`h-1.5 rounded-full ${i === 0 ? "w-1.5 bg-white" : "w-1.5 bg-white/55"}`} />
+              ))}
+            </span>
+          )}
           {soldOut}
         </a>
-        <a href={href} className="block mt-2 px-0.5">
-          <h3 className="font-semibold text-slate-900 text-[13px] leading-snug truncate">{item.name}</h3>
-        </a>
-        <div className="px-0.5">
-          {squadLine || <p className="text-[11px] text-slate-400 truncate">{item.description}</p>}
-        </div>
-        <div className="mt-auto pt-2 flex items-center justify-between px-0.5">
-          <span className="font-semibold text-slate-900 text-[15px]">৳{item.price}</span>
-          {addBtn()}
+
+        <div className="px-1.5 md:px-3 pt-2.5 md:pt-4 flex-1 flex flex-col">
+          <a href={href} className="block">
+            <h3 className="font-semibold text-slate-900 text-[14px] md:text-[20px] leading-tight tracking-tight line-clamp-2">
+              {item.name}
+            </h3>
+          </a>
+          {hasGroup && !item.collection ? (
+            <button
+              type="button"
+              disabled={!isAvailable}
+              onClick={() => startOrJoinTeamBuy(item)}
+              className="text-left text-[12px] md:text-[16px] text-slate-400 hover:text-brand-700 mt-0.5 truncate"
+            >
+              {subtitle}
+            </button>
+          ) : (
+            <p className="text-[12px] md:text-[16px] text-slate-400 mt-0.5 truncate">{subtitle}</p>
+          )}
+          <p className="hidden md:block text-[14px] text-slate-400 leading-snug mt-1.5 line-clamp-2">
+            {item.description}
+          </p>
+
+          <div className="mt-auto pt-3 md:pt-5 pb-1 md:pb-2 flex items-center justify-between gap-2">
+            <span className="h-9 md:h-12 px-3 md:px-5 rounded-full bg-slate-900/[0.06] text-slate-900 text-[14px] md:text-[18px] font-semibold inline-flex items-center tabular-nums">
+              ৳{item.price}
+            </span>
+            <button
+              type="button"
+              aria-label={`Buy ${item.name}`}
+              disabled={!isAvailable}
+              onClick={() => openBuy(item)}
+              className="pressable h-9 md:h-12 pl-1.5 pr-1.5 md:pl-5 md:pr-1.5 rounded-full royal-gradient text-white text-[15px] font-semibold inline-flex items-center gap-2.5 disabled:opacity-40"
+            >
+              <span className="hidden md:inline">Buy Now</span>
+              <span className="w-6 h-6 md:w-9 md:h-9 rounded-full bg-white text-slate-900 flex items-center justify-center">
+                <ArrowUpRight className="w-3.5 h-3.5 md:w-4 md:h-4" />
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -554,7 +610,7 @@ export default function MiniAppStorefront({
       <div className="relative w-full max-w-[480px] md:max-w-none min-h-[100dvh] flex flex-col">
         {/* App bar (template header style) */}
         <header className="sticky top-0 z-40 pt-safe store-header backdrop-blur-xl">
-          <div className="h-[64px] md:h-[76px] px-5 md:px-8 w-full max-w-6xl mx-auto flex items-center justify-between gap-3">
+          <div className="h-[64px] md:h-[76px] px-5 md:px-8 lg:px-10 w-full max-w-[1350px] mx-auto flex items-center justify-between gap-3">
             {tpl.layout.header === "brand" ? (
               <>
                 <button
@@ -579,9 +635,11 @@ export default function MiniAppStorefront({
               </div>
             ) : (
               <div className="flex items-center gap-2.5 min-w-0">
-                <span className="w-9 h-9 rounded-full bg-white/90 text-brand-600 flex items-center justify-center shrink-0 border border-white">
-                  <MapPin className="w-[18px] h-[18px]" />
-                </span>
+                <img
+                  src={shopLogo}
+                  alt=""
+                  className="w-10 h-10 rounded-full object-cover shrink-0 border-2 border-white"
+                />
                 <div className="min-w-0 leading-tight">
                   <p className="text-[11px] text-slate-500 truncate">{app.location}</p>
                   <div className="flex items-center gap-1">
@@ -665,7 +723,7 @@ export default function MiniAppStorefront({
         <main className="flex-1 pb-36 md:pb-20">
           {/* TAB 1: SHOP */}
           {customerTab === "shop" && (
-            <div className="animate-rise-in px-5 md:px-8 w-full max-w-6xl mx-auto">
+            <div className="animate-rise-in px-5 md:px-8 lg:px-10 w-full max-w-[1350px] mx-auto">
               {/* Editorial hero sits above the search */}
               {!searchQuery && tpl.layout.hero === "editorial" && (
                 <div className="pt-4 pb-2">
@@ -730,7 +788,7 @@ export default function MiniAppStorefront({
                         </button>
                       </div>
                       <img
-                        src={SHOP_PLACEHOLDER}
+                        src={shopCover}
                         alt=""
                         className="w-[120px] h-[110px] md:w-[220px] md:h-[200px] object-cover rounded-[20px] shrink-0 border border-white"
                       />
@@ -763,7 +821,7 @@ export default function MiniAppStorefront({
                         </button>
                       </div>
                       <img
-                        src={app.items.find((i) => i.imageUrl)?.imageUrl || SHOP_PLACEHOLDER}
+                        src={app.coverUrl || app.items.find((i) => i.imageUrl)?.imageUrl || shopCover}
                         alt=""
                         className="absolute right-3 md:right-12 top-1/2 -translate-y-1/2 w-[38%] md:w-[30%] max-w-[280px] aspect-square object-cover rounded-full border-4 border-white/25"
                       />
@@ -875,7 +933,7 @@ export default function MiniAppStorefront({
                         </button>
                       </div>
                       <div className="flex gap-3 md:gap-4 overflow-x-auto no-scrollbar -mx-5 px-5 md:mx-0 md:px-0 pb-1">
-                        {dealItems.map((item) => renderCard(item, "w-[140px] md:w-[200px] shrink-0"))}
+                        {dealItems.map((item) => renderCard(item, "w-[165px] md:w-[300px] xl:w-[320px] shrink-0"))}
                       </div>
                     </>
                   )}
@@ -940,8 +998,8 @@ export default function MiniAppStorefront({
                 <div
                   className={`grid gap-3 ${
                     tpl.layout.card === "soft"
-                      ? "grid-cols-2 min-[420px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 md:gap-4"
-                      : "grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-y-5 md:gap-x-5 md:gap-y-8"
+                      ? "grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-6"
+                      : "grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-y-5 md:gap-x-6 md:gap-y-10"
                   }`}
                 >
                   {filteredItems.map((item) => renderCard(item))}
@@ -952,7 +1010,7 @@ export default function MiniAppStorefront({
 
           {/* TAB 2: MY ORDERS */}
           {customerTab === "orders" && (
-            <div className="animate-rise-in w-full max-w-3xl mx-auto md:pt-6">
+            <div className="animate-rise-in w-full max-w-3xl lg:max-w-4xl mx-auto md:pt-6">
               <PageTitle
                 title="My orders"
                 subtitle={`Live order & courier tracking from ${app.title}`}
@@ -1059,7 +1117,7 @@ export default function MiniAppStorefront({
 
           {/* TAB 3: GROUP DEALS */}
           {customerTab === "group" && (
-            <div className="animate-rise-in w-full max-w-3xl mx-auto md:pt-6">
+            <div className="animate-rise-in w-full max-w-3xl lg:max-w-4xl mx-auto md:pt-6">
               <PageTitle
                 title="Squad deals"
                 subtitle="Invite friends to your squad and unlock the lowest price"
@@ -1171,7 +1229,7 @@ export default function MiniAppStorefront({
 
           {/* TAB 4: SHARE QR */}
           {customerTab === "qr" && (
-            <div className="animate-rise-in w-full max-w-3xl mx-auto md:pt-6">
+            <div className="animate-rise-in w-full max-w-3xl lg:max-w-4xl mx-auto md:pt-6">
               <PageTitle
                 title="Share shop"
                 subtitle="Scan with any phone camera — opens instantly, no install"

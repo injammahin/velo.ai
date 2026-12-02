@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowLeft, ArrowRight, Check, LayoutTemplate, Palette, Truck, Users, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, LayoutTemplate, Palette, Truck, Users, Wallet, X } from "lucide-react";
 import { MiniAppConfig } from "@/types/miniapp";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -15,9 +15,10 @@ const SWATCHES = [
   "#5B6B2F", "#D4A857", "#EAB308", "#22D3EE", "#111111", "#F4F4F5",
 ];
 
-type Step = "template" | "colors" | "delivery";
+type Step = "payment" | "template" | "colors" | "delivery";
 const STEPS: { id: Step; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "template", label: "Template", icon: LayoutTemplate },
+  { id: "payment", label: "bKash", icon: Wallet },
   { id: "colors", label: "Colours", icon: Palette },
   { id: "delivery", label: "Delivery", icon: Truck },
 ];
@@ -48,6 +49,12 @@ export default function ShopSetupSheet({
 }) {
   const isSetup = mode === "setup";
   const [step, setStep] = useState<Step>("template");
+  // A placeholder number from the AI step doesn't count as set.
+  const isPlaceholder = (v?: string) => !v || /^(88)?0?1700000000$/.test(v.replace(/\D/g, ""));
+  const initialBkash = isPlaceholder(app.bkashNumber) ? "" : app.bkashNumber;
+  const [bkash, setBkash] = useState(initialBkash);
+  const [bkashConfirm, setBkashConfirm] = useState(initialBkash);
+  const [whatsapp, setWhatsapp] = useState(isPlaceholder(app.whatsappNumber) ? "" : app.whatsappNumber);
   const [templateId, setTemplateId] = useState(app.template || DEFAULT_TEMPLATE_ID);
   const [themeColor, setThemeColor] = useState(
     app.themeColor || getTemplate(app.template).colors.accent
@@ -71,10 +78,30 @@ export default function ShopSetupSheet({
 
   const stepIndex = STEPS.findIndex((s) => s.id === step);
 
+  const normBd = (v: string) => v.replace(/\D/g, "").replace(/^88/, "");
+  const bkashDigits = normBd(bkash);
+  const bkashValid = /^01[3-9]\d{8}$/.test(bkashDigits);
+  const bkashMatches = bkashValid && bkashDigits === normBd(bkashConfirm);
+  const paymentError = !bkash
+    ? "Enter the bKash number where customers should send money."
+    : !bkashValid
+    ? "bKash number must be 11 digits, e.g. 01712345678."
+    : !bkashMatches
+    ? "The two numbers don't match. Please check again."
+    : "";
+
   const save = async () => {
     setSaving(true);
     setError("");
+    if (paymentError) {
+      setStep("payment");
+      setError(paymentError);
+      return;
+    }
+    const waDigits = normBd(whatsapp) || bkashDigits;
     const patch = {
+      bkashNumber: bkashDigits,
+      whatsappNumber: `88${waDigits}`,
       template: templateId,
       themeColor,
       deliveryFeeInsideDhaka: Math.max(0, parseInt(inside, 10) || 0),
@@ -102,6 +129,11 @@ export default function ShopSetupSheet({
   };
 
   const next = () => {
+    if (step === "payment" && paymentError) {
+      setError(paymentError);
+      return;
+    }
+    setError("");
     if (stepIndex < STEPS.length - 1) setStep(STEPS[stepIndex + 1].id);
     else save();
   };
@@ -125,11 +157,13 @@ export default function ShopSetupSheet({
                 {isSetup ? `Step ${stepIndex + 1} of ${STEPS.length} · Your shop is live` : "Store design"}
               </span>
               <DialogTitle className="mt-2 text-[20px] t-heading">
+                {step === "payment" && "Where should customers pay you?"}
                 {step === "template" && "Choose your store style"}
                 {step === "colors" && "Pick your brand colour"}
                 {step === "delivery" && "Delivery & squad deals"}
               </DialogTitle>
               <p className="text-[13px] text-slate-500 mt-0.5">
+                {step === "payment" && "Customers send money straight to your bKash. Velo never holds your money."}
                 {step === "template" && "20 premium designs. You can change it anytime."}
                 {step === "colors" && "We pre-filled the template's colour — make it yours."}
                 {step === "delivery" && "Customers see these at checkout."}
@@ -148,7 +182,7 @@ export default function ShopSetupSheet({
           </div>
 
           {/* Step tabs */}
-          <div className="mt-4 grid grid-cols-3 gap-1.5 p-1 rounded-full bg-slate-900/[0.05]">
+          <div className="mt-4 grid grid-cols-4 gap-1 p-1 rounded-full bg-slate-900/[0.05]">
             {STEPS.map((s, i) => {
               const Icon = s.icon;
               const active = s.id === step;
@@ -173,6 +207,78 @@ export default function ShopSetupSheet({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-7 py-5">
+          {step === "payment" && (
+            <div className="space-y-4 max-w-md mx-auto">
+              <div className="soft-card rounded-[24px] p-4 space-y-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="w-10 h-10 rounded-2xl bg-pink-500/[0.08] flex items-center justify-center">
+                    <img src="/bkash-bird.png" alt="" className="w-6 h-6 object-contain" />
+                  </span>
+                  <div>
+                    <p className="text-[14px] font-semibold text-slate-900">
+                      <span className="text-bkash-600">b</span>Kash number
+                    </p>
+                    <p className="text-[12px] text-slate-500">Personal or merchant number</p>
+                  </div>
+                </div>
+                <label className="block">
+                  <span className="text-[12px] text-slate-500">bKash number</span>
+                  <Input
+                    inputMode="tel"
+                    autoComplete="tel"
+                    placeholder="01XXXXXXXXX"
+                    value={bkash}
+                    onChange={(e) => {
+                      setBkash(e.target.value);
+                      setError("");
+                    }}
+                    className="mt-1 text-[16px] tracking-wide font-medium"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-[12px] text-slate-500">Confirm bKash number</span>
+                  <div className="relative">
+                    <Input
+                      inputMode="tel"
+                      autoComplete="off"
+                      placeholder="Type it once more"
+                      value={bkashConfirm}
+                      onChange={(e) => {
+                        setBkashConfirm(e.target.value);
+                        setError("");
+                      }}
+                      onPaste={(e) => e.preventDefault()}
+                      className={`mt-1 pr-11 text-[16px] tracking-wide font-medium ${
+                        bkashConfirm && !bkashMatches ? "border-rose-400" : ""
+                      }`}
+                    />
+                    {bkashMatches && (
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 mt-0.5 w-6 h-6 rounded-full royal-gradient text-white flex items-center justify-center">
+                        <Check className="w-3.5 h-3.5" />
+                      </span>
+                    )}
+                  </div>
+                  {bkashConfirm && bkashValid && !bkashMatches && (
+                    <span className="block mt-1 text-[12px] text-rose-600">Numbers don&apos;t match</span>
+                  )}
+                </label>
+              </div>
+              <label className="soft-card rounded-[24px] p-4 block">
+                <span className="text-[13px] font-semibold text-slate-900">WhatsApp number (optional)</span>
+                <span className="block text-[12px] text-slate-500">
+                  Customers send order receipts here. Leave empty to use your bKash number.
+                </span>
+                <Input
+                  inputMode="tel"
+                  placeholder="01XXXXXXXXX"
+                  value={whatsapp}
+                  onChange={(e) => setWhatsapp(e.target.value)}
+                  className="mt-2 text-[16px]"
+                />
+              </label>
+            </div>
+          )}
+
           {step === "template" && (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
               {STORE_TEMPLATES.map((t) => {

@@ -48,6 +48,16 @@ export interface MiniAppConfig {
   collections?: string[];
   /** Storefront template id (see lib/store-templates.ts) */
   template?: string;
+  /** Categories with optional image (names mirror `collections`) */
+  categories?: ShopCategory[];
+  /** Owner-uploaded shop logo / cover image */
+  logoUrl?: string | null;
+  coverUrl?: string | null;
+}
+
+export interface ShopCategory {
+  name: string;
+  imageUrl?: string | null;
 }
 
 export interface TeamBuySession {

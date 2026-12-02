@@ -33,25 +33,71 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const t0 = Date.now();
     const compiled = await compilePromptToMiniApp(prompt, bkashNumber);
-    const res = await laravelFetch("/api/apps", {
-      method: "POST",
-      auth: {
-        email: session.user.email,
-        name: session.user.name,
-      },
-      body: JSON.stringify({
-        ...compiled,
-        themeColor: compiled.primaryColor,
-        promptSource: prompt,
-        ownerName: session.user.name || undefined,
-      }),
-    });
+    const aiMs = Date.now() - t0;
 
-    const data = await res.json();
+    let res: Response;
+    try {
+      res = await laravelFetch("/api/apps", {
+        method: "POST",
+        auth: {
+          email: session.user.email,
+          name: session.user.name,
+        },
+        body: JSON.stringify({
+          ...compiled,
+          themeColor: compiled.primaryColor,
+          promptSource: prompt,
+          ownerName: session.user.name || undefined,
+        }),
+      });
+    } catch (err) {
+      console.error("[generate] Cannot reach Laravel API:", err);
+      return NextResponse.json(
+        {
+          error: "Shop service is not reachable. Please try again in a moment.",
+          stage: "backend-unreachable",
+        },
+        { status: 502 }
+      );
+    }
+
+    const raw = await res.text();
+    let data: Record<string, unknown> | null = null;
+    try {
+      data = JSON.parse(raw);
+    } catch {
+      data = null;
+    }
+
+    if (!res.ok || !data) {
+      // Log the real backend reason on the server; show a clean message to users.
+      console.error(
+        `[generate] Laravel /api/apps returned ${res.status}:`,
+        raw.slice(0, 1500)
+      );
+      const backendMsg =
+        (data && (String(data.error || data.message || "") || null)) || null;
+      return NextResponse.json(
+        {
+          error:
+            res.status === 422 && backendMsg
+              ? backendMsg
+              : "We couldn't save your shop. Please try again.",
+          stage: "backend-save",
+          backendStatus: res.status,
+          // Only expose backend details outside production
+          ...(process.env.NODE_ENV !== "production" && { detail: backendMsg || raw.slice(0, 300) }),
+        },
+        { status: res.status >= 400 ? res.status : 500 }
+      );
+    }
+
+    console.info(`[generate] shop "${compiled.title}" built (AI ${aiMs}ms, total ${Date.now() - t0}ms)`);
     return NextResponse.json(data, { status: res.status });
   } catch (error) {
-    console.error("Error generating Mini-App:", error);
+    console.error("[generate] Unexpected error:", error);
     return NextResponse.json(
       { error: "Failed to compile Mini-App" },
       { status: 500 }

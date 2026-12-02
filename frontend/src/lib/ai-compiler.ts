@@ -190,14 +190,24 @@ const FASHION_TEMPLATES: Record<string, [string, string, number][]> = {
 function buildItems(
   collections: string[],
   templates: Record<string, [string, string, number][]>,
-  count: number
+  count: number,
+  explicitCount = false
 ): CatalogItem[] {
   const groups = collections.length ? collections : ["General"];
   const items: CatalogItem[] = [];
+  const used = new Set<string>();
   for (let i = 0; i < count; i++) {
     const group = groups[i % groups.length];
     const pool = templates[group] || templates.General;
-    const [name, description, price] = pool[Math.floor(i / groups.length) % pool.length];
+    const round = Math.floor(i / groups.length);
+    const [baseName, description, basePrice] = pool[round % pool.length];
+    const repeat = Math.floor(round / pool.length);
+    // Never create two products with the same name.
+    if (repeat > 0 && !explicitCount) break;
+    const name = repeat > 0 ? `${baseName} · Style ${repeat + 1}` : baseName;
+    if (used.has(name)) continue;
+    used.add(name);
+    const price = basePrice + repeat * 100;
     const groupPrice = Math.round((price * 0.85) / 10) * 10;
     items.push({
       id: `item-${Date.now()}-${i}`,
@@ -220,7 +230,8 @@ function compileLocally(prompt: string, rawBkash: string): MiniAppConfig {
   const { area, location } = detectLocation(safePrompt);
   const statedName = detectShopName(safePrompt);
   const collections = detectCollections(safePrompt);
-  const count = detectItemCount(safePrompt) ?? DEFAULT_ITEM_COUNT;
+  const askedCount = detectItemCount(safePrompt);
+  const count = askedCount ?? DEFAULT_ITEM_COUNT;
 
   const isFood =
     /cake|biryani|kacchi|tehari|food|khabar|pizza|burger|bakery|kitchen|pitha|mishti/.test(lower) ||
@@ -259,7 +270,7 @@ function compileLocally(prompt: string, rawBkash: string): MiniAppConfig {
       primaryColor: "#235347",
       layoutMode: "grid",
       deliveryNote: `Inside Dhaka 24–48h delivery · Nationwide via Steadfast`,
-      items: buildItems(collections, FASHION_TEMPLATES, count),
+      items: buildItems(collections, FASHION_TEMPLATES, count, askedCount !== null),
     };
   }
 
@@ -280,7 +291,7 @@ function compileLocally(prompt: string, rawBkash: string): MiniAppConfig {
       primaryColor: "#235347",
       layoutMode: "list",
       deliveryNote: "Class link & PDF notes on WhatsApp after payment",
-      items: buildItems([], { General: pool }, Math.min(count, 6)),
+      items: buildItems([], { General: pool }, Math.min(count, 6), askedCount !== null),
     };
   }
 
@@ -306,7 +317,7 @@ function compileLocally(prompt: string, rawBkash: string): MiniAppConfig {
     primaryColor: "#235347",
     layoutMode: "grid",
     deliveryNote: `Fast delivery around ${area} · Steadfast nationwide`,
-    items: buildItems(collections, { General: pool }, count),
+    items: buildItems(collections, { General: pool }, count, askedCount !== null),
   };
 }
 

@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import SaveQrImageButton from "@/components/SaveQrImageButton";
+import CategoryManager, { getCategories } from "@/components/dashboard/CategoryManager";
+import ShopBrandingPanel from "@/components/dashboard/ShopBrandingPanel";
 import {
   CatalogItem,
   LayoutMode,
@@ -59,6 +61,7 @@ export default function SellerDashboard({
   const [prodBadge, setProdBadge] = useState("20% OFF");
   const [prodImageUrl, setProdImageUrl] = useState("");
   const [prodImages, setProdImages] = useState<string[]>([]);
+  const [prodCollection, setProdCollection] = useState("");
   const [uploadingImage, setUploadingImage] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [savingProduct, setSavingProduct] = useState(false);
@@ -123,8 +126,9 @@ export default function SellerDashboard({
     setProdGroupPrice("");
     setProdMinGroup("3");
     setProdBadge("20% OFF");
-    setProdImageUrl(PHOTO_PRESETS[0].url);
-    setProdImages([PHOTO_PRESETS[0].url]);
+    setProdImageUrl("");
+    setProdImages([]);
+    setProdCollection("");
     setUploadError("");
     setShowProductModal(true);
   };
@@ -145,8 +149,9 @@ export default function SellerDashboard({
     setProdGroupPrice(String(item.groupPrice));
     setProdMinGroup(String(item.minGroupSize || 3));
     setProdBadge(item.badge || "None");
-    setProdImageUrl(gallery[0] || initialImg);
-    setProdImages(gallery);
+    setProdImageUrl(item.imageUrl ? gallery[0] : "");
+    setProdImages(item.imageUrl ? gallery : []);
+    setProdCollection(item.collection || "");
     setUploadError("");
     setShowProductModal(true);
   };
@@ -228,6 +233,7 @@ export default function SellerDashboard({
               badge: badgeVal,
               imageUrl: primaryImg,
               images: finalImages.length ? finalImages : undefined,
+              collection: prodCollection || undefined,
             }
           : item
       );
@@ -244,6 +250,7 @@ export default function SellerDashboard({
         imageUrl: primaryImg,
         images: finalImages.length ? finalImages : undefined,
         inStock: true,
+        collection: prodCollection || undefined,
       };
       updatedItems = [newItem, ...app.items];
     }
@@ -325,7 +332,7 @@ export default function SellerDashboard({
 
       {/* App bar */}
       <header className="sticky top-0 z-30 glass-strong hairline-b pt-safe">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 h-[60px] flex items-center justify-between gap-2">
+        <div className="max-w-[1350px] mx-auto px-4 sm:px-6 lg:px-10 h-[60px] flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <a
               href="/"
@@ -372,7 +379,7 @@ export default function SellerDashboard({
       </header>
 
       {/* Metrics */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 pt-4">
+      <section className="max-w-[1350px] mx-auto px-4 sm:px-6 lg:px-10 pt-4">
         <div className="brand-hero rounded-[28px] p-5 text-white relative overflow-hidden">
           <div className="absolute -right-12 -top-12 w-44 h-44 rounded-full border border-white/10" />
           <p className="text-[12px] text-cyan-50/70">Total sales</p>
@@ -393,17 +400,22 @@ export default function SellerDashboard({
       </section>
 
       {/* Main Tabbed Workspace */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 mt-4">
+      <main className="max-w-[1350px] mx-auto px-4 sm:px-6 lg:px-10 mt-4">
         <Tabs defaultValue="products" className="w-full">
           <div className="sticky top-[calc(env(safe-area-inset-top)+60px)] z-20 -mx-4 px-4 sm:-mx-6 sm:px-6 py-2">
-            <TabsList className="grid w-full grid-cols-3 glass-strong">
-              <TabsTrigger value="products">
+            <TabsList className="flex w-full overflow-x-auto no-scrollbar justify-start sm:grid sm:grid-cols-4 glass-strong">
+              <TabsTrigger value="products" className="shrink-0 flex-1">
                 Products <span className="opacity-50 tabular-nums">{app.items.length}</span>
               </TabsTrigger>
-              <TabsTrigger value="orders">
+              <TabsTrigger value="categories" className="shrink-0 flex-1">
+                Categories <span className="opacity-50 tabular-nums">{getCategories(app).length}</span>
+              </TabsTrigger>
+              <TabsTrigger value="orders" className="shrink-0 flex-1">
                 Orders <span className="opacity-50 tabular-nums">{orders.length}</span>
               </TabsTrigger>
-              <TabsTrigger value="settings">Shop & QR</TabsTrigger>
+              <TabsTrigger value="settings" className="shrink-0 flex-1">
+                Shop & QR
+              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -451,6 +463,7 @@ export default function SellerDashboard({
                             {item.name}
                           </h3>
                           <p className="text-[11px] text-slate-500 mt-0.5 line-clamp-1">
+                            {item.collection ? `${item.collection} · ` : ""}
                             {item.description}
                           </p>
                           <div className="mt-2 flex items-center flex-wrap gap-1.5">
@@ -515,6 +528,11 @@ export default function SellerDashboard({
                 })}
               </div>
             )}
+          </TabsContent>
+
+          {/* TAB: CATEGORIES */}
+          <TabsContent value="categories">
+            <CategoryManager app={app} onSave={(patch, msg) => patchApp(patch, msg)} />
           </TabsContent>
 
           {/* TAB 2: ORDERS */}
@@ -626,121 +644,13 @@ export default function SellerDashboard({
           {/* TAB 3: SHOP & QR */}
           <TabsContent value="settings">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-              <Card className="lg:col-span-7 p-5">
-                <form onSubmit={handleSaveShopInfo} className="space-y-3.5">
-                  <h3 className="font-bold text-slate-900 text-sm">
-                    Shop Details & Design Layout
-                  </h3>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Shop Name
-                    </label>
-                    <Input
-                      value={shopTitle}
-                      onChange={(e) => setShopTitle(e.target.value)}
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1">
-                      Tagline / Short Bio
-                    </label>
-                    <Input
-                      value={shopTagline}
-                      onChange={(e) => setShopTagline(e.target.value)}
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Location / Area
-                      </label>
-                      <Input
-                        value={shopLocation}
-                        onChange={(e) => setShopLocation(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        bKash Number
-                      </label>
-                      <Input
-                        value={shopBkash}
-                        onChange={(e) => setShopBkash(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        WhatsApp Number
-                      </label>
-                      <Input
-                        value={shopWhatsapp}
-                        onChange={(e) => setShopWhatsapp(e.target.value)}
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1">
-                        Delivery Note
-                      </label>
-                      <Input
-                        value={shopDelivery}
-                        onChange={(e) => setShopDelivery(e.target.value)}
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                      Customer App Catalog Layout
-                    </label>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      {(["grid", "list"] as LayoutMode[]).map((mode) => (
-                        <button
-                          key={mode}
-                          type="button"
-                          onClick={() =>
-                            patchApp(
-                              { layoutMode: mode },
-                              `Layout switched to ${mode}!`
-                            )
-                          }
-                          className={`p-3 rounded-2xl border text-left transition-all ${
-                            app.layoutMode === mode
-                              ? "border-slate-900 bg-brand-50"
-                              : "border-slate-900/[0.08] bg-white"
-                          }`}
-                        >
-                          <span className="text-xs font-bold text-brand-800 block capitalize">
-                            {mode === "grid"
-                              ? "2-Column Photo Grid"
-                              : "Clean List View"}
-                          </span>
-                          <span className="text-[11px] text-slate-500">
-                            {mode === "grid"
-                              ? "Best for cakes, fashion & gifts"
-                              : "Best for food menus & groceries"}
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <Button
-                    type="submit"
-                    variant="royal"
-                    disabled={savingSettings}
-                    className="w-full"
-                  >
-                    {savingSettings ? "Saving..." : "Save Shop Settings"}
-                  </Button>
-                </form>
-              </Card>
+              <div className="lg:col-span-8">
+                <ShopBrandingPanel key={app.slug} app={app} onSave={(patch, msg) => patchApp(patch, msg)} />
+              </div>
 
               <Card
                 id="printable-qr-poster"
-                className="lg:col-span-5 p-5 border border-brand-100 text-center space-y-3 h-fit"
+                className="lg:col-span-4 p-5 border border-brand-100 text-center space-y-3 h-fit lg:sticky lg:top-[140px]"
               >
                 <Badge>SCAN TO ORDER ONLINE</Badge>
                 <h4 className="font-bold text-slate-900 text-base">
@@ -959,6 +869,28 @@ export default function SellerDashboard({
                 />
               </div>
             </div>
+
+            {getCategories(app).length > 0 && (
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">Category</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {["", ...getCategories(app).map((c) => c.name)].map((name) => (
+                    <button
+                      key={name || "__none"}
+                      type="button"
+                      onClick={() => setProdCollection(name)}
+                      className={`pressable px-3 h-8 rounded-full text-xs font-semibold border ${
+                        prodCollection === name
+                          ? "royal-gradient text-white border-transparent"
+                          : "bg-white/70 text-slate-600 border-slate-900/[0.08]"
+                      }`}
+                    >
+                      {name || "No category"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1.5">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { productPath } from "@/lib/share-links";
 import { getSavedOrderCodesForShop, saveOrderCodeForShop } from "@/lib/order-storage";
 import {
   Search,
@@ -131,7 +132,7 @@ export default function MiniAppStorefront({
       .catch(() => {});
   }, [app.slug]);
 
-  const shareUrl = origin ? `${origin}/m/${app.slug}` : `/m/${app.slug}`;
+  const shareUrl = origin ? `${origin}/${app.slug}` : `/${app.slug}`;
 
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -384,7 +385,7 @@ export default function MiniAppStorefront({
   const renderCard = (item: CatalogItem, extra = "") => {
     const isAvailable = item.inStock !== false;
     const hasGroup = item.groupPrice < item.price;
-    const href = `/m/${app.slug}/product/${item.id}`;
+    const href = productPath(app.slug, app.items, item);
     const img = item.imageUrl || getDefaultProductImage(app.category, item.name);
     const badge = item.badge && (
       <span className="absolute top-2 left-2 bg-white/90 text-brand-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
@@ -964,7 +965,7 @@ export default function MiniAppStorefront({
                         className={`soft-card rounded-[22px] p-2.5 flex items-center gap-3 ${!isAvailable ? "opacity-60" : ""}`}
                       >
                         <a
-                          href={`/m/${app.slug}/product/${item.id}`}
+                          href={productPath(app.slug, app.items, item)}
                           className="w-[76px] h-[76px] overflow-hidden bg-brand-50 shrink-0"
                           style={{ borderRadius: "calc(var(--t-radius) - 6px)" }}
                         >

@@ -671,3 +671,45 @@ html.store-theme input.soft-card {
 html.store-theme input.soft-card:focus {
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--t-accent) 14%, transparent);
 }
+
+/* ---------- AI importer ---------- */
+.importer-field {
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.importer-field::placeholder {
+  color: #94a3b8;
+}
+.importer-field:focus {
+  border-color: #235347;
+  box-shadow: 0 0 0 4px rgba(35, 83, 71, 0.12);
+}
+/* scanning beam over the photos while the AI reads */
+.importer-scan {
+  position: absolute;
+  inset: -6px;
+  border-radius: 20px;
+  pointer-events: none;
+  overflow: hidden;
+}
+.importer-scan::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 38%;
+  background: linear-gradient(180deg, transparent, rgba(110, 231, 183, 0.45), transparent);
+  border-bottom: 2px solid rgba(35, 83, 71, 0.55);
+  animation: importer-scan 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+}
+@keyframes importer-scan {
+  from {
+    transform: translateY(-40%);
+  }
+  to {
+    transform: translateY(230%);
+  }
+}

@@ -3,6 +3,14 @@ import { getServerSession } from "next-auth";
 import { authOptions, isShopOwner } from "@/lib/auth";
 import { fetchAppDetailFromLaravel } from "@/lib/laravel-api";
 import MiniAppStorefront from "@/components/MiniAppStorefront";
+import type { Metadata } from "next";
+import { shopMetadata } from "@/lib/seo";
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const { app } = await fetchAppDetailFromLaravel(slug);
+  return app ? shopMetadata(app) : { title: "Shop not found — Velo" };
+}
 
 export const dynamic = "force-dynamic";
 

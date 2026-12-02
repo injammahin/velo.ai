@@ -12,11 +12,15 @@ import {
   CheckCircle2,
   Truck,
   Palette,
+  Sparkles,
+  Share2,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import SaveQrImageButton from "@/components/SaveQrImageButton";
 import CategoryManager, { getCategories } from "@/components/dashboard/CategoryManager";
 import ShopBrandingPanel from "@/components/dashboard/ShopBrandingPanel";
+import ProductImporter from "@/components/dashboard/ProductImporter";
+import ShareSheet from "@/components/ShareSheet";
 import {
   CatalogItem,
   LayoutMode,
@@ -52,6 +56,8 @@ export default function SellerDashboard({
 
   // Product Add/Edit Modal State
   const [showProductModal, setShowProductModal] = useState(false);
+  const [importerOpen, setImporterOpen] = useState(false);
+  const [shareTarget, setShareTarget] = useState<CatalogItem | "shop" | null>(null);
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
   const [prodName, setProdName] = useState("");
   const [prodDesc, setProdDesc] = useState("");
@@ -85,7 +91,7 @@ export default function SellerDashboard({
     setTimeout(() => setToast(""), 2600);
   };
 
-  const storefrontUrl = origin ? `${origin}/m/${app.slug}` : `/m/${app.slug}`;
+  const storefrontUrl = origin ? `${origin}/${app.slug}` : `/${app.slug}`;
 
   const formatWaNumber = (raw: string) => {
     const digits = (raw || "").replace(/\D/g, "");
@@ -350,11 +356,8 @@ export default function SellerDashboard({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              aria-label="Copy shop link"
-              onClick={() => {
-                navigator.clipboard.writeText(storefrontUrl);
-                showToast("Shop link copied!");
-              }}
+              aria-label="Share shop"
+              onClick={() => setShareTarget("shop")}
               className="pressable w-10 h-10 rounded-full bg-slate-900/[0.05] hover:bg-slate-900/10 flex items-center justify-center text-slate-700"
             >
               <Copy className="w-[18px] h-[18px]" />
@@ -368,7 +371,7 @@ export default function SellerDashboard({
               <span className="hidden sm:inline">Store design</span>
             </a>
             <a
-              href={`/m/${app.slug}`}
+              href={`/${app.slug}`}
               className="pressable inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-brand-600 text-white text-[13px] font-semibold"
             >
               <span className="hidden min-[400px]:inline">Live shop</span>
@@ -421,14 +424,37 @@ export default function SellerDashboard({
 
           {/* TAB 1: PRODUCTS */}
           <TabsContent value="products" className="space-y-4">
-            <Button
-              variant="royal"
-              size="lg"
-              onClick={openAddProduct}
-              className="w-full"
-            >
-              <Plus className="w-5 h-5" /> Add New Product or Offer
-            </Button>
+            <div className="grid grid-cols-1 sm:grid-cols-[1.4fr_1fr] gap-3">
+              <button
+                type="button"
+                onClick={() => setImporterOpen(true)}
+                className="pressable relative overflow-hidden rounded-[24px] royal-gradient text-white p-4 sm:p-5 text-left flex items-center gap-4"
+              >
+                <span className="w-12 h-12 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+                  <Sparkles className="w-6 h-6" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[16px] font-semibold">Import products with AI</span>
+                  <span className="block text-[13px] text-white/80">
+                    Photos, Facebook screenshots, price lists or voice → ready products
+                  </span>
+                </span>
+                <span className="absolute -right-8 -top-8 w-28 h-28 rounded-full border border-white/15" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={openAddProduct}
+                className="pressable rounded-[24px] soft-card p-4 sm:p-5 text-left flex items-center gap-4"
+              >
+                <span className="w-12 h-12 rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center shrink-0">
+                  <Plus className="w-6 h-6" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[16px] font-semibold text-slate-900">Add one product</span>
+                  <span className="block text-[13px] text-slate-500">Fill in the details yourself</span>
+                </span>
+              </button>
+            </div>
 
             {app.items.length === 0 ? (
               <Card className="p-10 text-center">
@@ -496,6 +522,15 @@ export default function SellerDashboard({
                         </label>
 
                         <div className="flex items-center gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShareTarget(item)}
+                            aria-label={`Share ${item.name}`}
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">Share</span>
+                          </Button>
                           <Button
                             variant="secondary"
                             size="sm"
@@ -696,6 +731,20 @@ export default function SellerDashboard({
           </TabsContent>
         </Tabs>
       </main>
+
+      <ShareSheet
+        app={app}
+        item={shareTarget && shareTarget !== "shop" ? shareTarget : null}
+        open={shareTarget !== null}
+        onOpenChange={(o) => !o && setShareTarget(null)}
+      />
+
+      <ProductImporter
+        app={app}
+        open={importerOpen}
+        onOpenChange={setImporterOpen}
+        onPublish={(patch, msg) => patchApp(patch, msg)}
+      />
 
       {/* Add / Edit Product Dialog (Photo Upload + 6 Presets) */}
       <Dialog open={showProductModal} onOpenChange={setShowProductModal}>

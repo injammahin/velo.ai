@@ -438,7 +438,7 @@ export default function MiniAppBuilder({
                   }`}
                 >
                   <Button size="sm" asChild>
-                    <a href={`/m/${app.slug}`}>Open Customer App</a>
+                    <a href={`/${app.slug}`}>Open Customer App</a>
                   </Button>
                   {userEmail && app.ownerEmail?.toLowerCase() === userEmail && (
                     <Button variant="secondary" size="sm" asChild>
@@ -535,7 +535,7 @@ export default function MiniAppBuilder({
                     }`}
                   >
                     <Button size="sm" asChild>
-                      <a href={`/m/${app.slug}`}>Customer App</a>
+                      <a href={`/${app.slug}`}>Customer App</a>
                     </Button>
                     {userEmail && app.ownerEmail?.toLowerCase() === userEmail && (
                       <Button variant="outline" size="sm" asChild>

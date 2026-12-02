@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { productPath } from "@/lib/share-links";
 import { saveOrderCodeForShop } from "@/lib/order-storage";
 import {
   ArrowLeft,
@@ -14,6 +15,7 @@ import {
   Users,
   Heart,
   ArrowRight,
+  Share2,
 } from "lucide-react";
 import {
   CatalogItem,
@@ -23,6 +25,7 @@ import {
 } from "@/types/miniapp";
 import { getDefaultProductImage, getProductGallery } from "@/lib/product-art";
 import { useStoreTheme } from "@/lib/use-store-theme";
+import ShareSheet from "@/components/ShareSheet";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -38,15 +41,18 @@ export default function ProductDetailView({
   app,
   item,
   relatedItems,
+  autoCheckout = false,
 }: {
   app: MiniAppConfig;
   item: CatalogItem;
   relatedItems: CatalogItem[];
+  /** open checkout straight away (shareable "buy" links) */
+  autoCheckout?: boolean;
 }) {
   const gallery = getProductGallery(item, app.category);
   const [activeImage, setActiveImage] = useState(gallery[0]);
   const [qty, setQty] = useState(1);
-  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(autoCheckout && item.inStock !== false);
   const [isGroupOrder, setIsGroupOrder] = useState(false);
   const [joinedTeam, setJoinedTeam] = useState<TeamBuySession | null>(null);
 
@@ -62,13 +68,14 @@ export default function ProductDetailView({
   const [origin, setOrigin] = useState("");
   const [toast, setToast] = useState("");
   const [liked, setLiked] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   useStoreTheme(app.template, app.themeColor);
 
   useEffect(() => {
     setOrigin(window.location.origin);
   }, []);
 
-  const shareUrl = origin ? `${origin}/m/${app.slug}` : `/m/${app.slug}`;
+  const shareUrl = origin ? `${origin}/${app.slug}` : `/${app.slug}`;
   const isAvailable = item.inStock !== false;
   const savings = Math.max(0, item.price - item.groupPrice);
 
@@ -181,17 +188,26 @@ export default function ProductDetailView({
 
       {/* Top Navigation: back · centred title · heart */}
       <header className="sticky top-0 z-30 pt-safe store-header backdrop-blur-xl">
-        <div className="max-w-[480px] md:max-w-5xl mx-auto px-5 h-[64px] grid grid-cols-[40px_1fr_40px] items-center">
+        <div className="max-w-[480px] md:max-w-5xl mx-auto px-5 h-[64px] grid grid-cols-[88px_1fr_88px] items-center">
           <a
-            href={`/m/${app.slug}`}
+            href={`/${app.slug}`}
             aria-label={`Back to ${app.title}`}
-            className="pressable w-10 h-10 rounded-full bg-white/90 border border-white flex items-center justify-center text-slate-700"
+            className="pressable justify-self-start w-10 h-10 rounded-full bg-white/90 border border-white flex items-center justify-center text-slate-700"
           >
             <ArrowLeft className="w-[18px] h-[18px]" />
           </a>
           <h1 className="text-center text-[17px] font-semibold text-slate-900">
             Product Details
           </h1>
+          <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            aria-label="Share this product"
+            onClick={() => setShareOpen(true)}
+            className="pressable w-10 h-10 rounded-full bg-white/90 border border-white flex items-center justify-center text-slate-700"
+          >
+            <Share2 className="w-[18px] h-[18px]" />
+          </button>
           <button
             type="button"
             aria-label={liked ? "Remove from favourites" : "Add to favourites"}
@@ -202,6 +218,7 @@ export default function ProductDetailView({
               className={`w-[18px] h-[18px] ${liked ? "fill-rose-500 text-rose-500" : "text-slate-700"}`}
             />
           </button>
+          </div>
         </div>
       </header>
 
@@ -378,7 +395,7 @@ export default function ProductDetailView({
           <section>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-[16px] font-semibold text-slate-900">You May Also Like</h2>
-              <a href={`/m/${app.slug}`} className="text-[13px] font-medium text-brand-600">
+              <a href={`/${app.slug}`} className="text-[13px] font-medium text-brand-600">
                 See All
               </a>
             </div>
@@ -386,7 +403,7 @@ export default function ProductDetailView({
               {relatedItems.map((rel) => (
                 <a
                   key={rel.id}
-                  href={`/m/${app.slug}/product/${rel.id}`}
+                  href={productPath(app.slug, app.items, rel)}
                   className="pressable soft-card rounded-[20px] p-2 block"
                 >
                   <div className="aspect-square rounded-[14px] overflow-hidden bg-brand-50">
@@ -411,6 +428,8 @@ export default function ProductDetailView({
           </section>
         )}
       </main>
+
+      <ShareSheet app={app} item={item} open={shareOpen} onOpenChange={setShareOpen} />
 
       {/* Checkout Dialog */}
       <Dialog open={checkoutOpen} onOpenChange={setCheckoutOpen}>
